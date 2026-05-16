@@ -1,0 +1,65 @@
+{
+  "skill_name": "network-troubleshooting",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "服务端偶发 connect timeout，高峰期明显，怎么查？",
+      "expected_output": "引导用户检查 SYN backlog、accept queue（ss -lnt）、conntrack 计数，以及 netstat -s 的 listen overflow 计数；区分 SYN drop 和 accept queue 溢出两个路径；提供分支：Recv-Q 高则指向应用处理慢，SYNs dropped 增长则指向内核队列或防火墙。",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "`ss -lnt` 看到 Recv-Q 很高，Send-Q 是 128，说明什么？",
+      "expected_output": "准确解释 LISTEN socket 的 Recv-Q（已完成握手等待 accept 的连接数）和 Send-Q（listen backlog 上限）的含义；指出 Recv-Q 接近 Send-Q 说明应用 accept 速度不足；给出 netstat -s 验证 overflow 的命令，以及扩大 backlog 或提升应用处理能力两个方向。",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "NAT 后面大量短连接，偶发访问失败，抓包没看到服务端响应。",
+      "expected_output": "引导检查 conntrack 表（nf_conntrack_count vs max）和 dmesg 中的 'table full' 日志；提出端口耗尽（ip_local_port_range）作为备选根因；给出增大 nf_conntrack_max 和调整 tcp_tw_reuse 的建议，并说明 tcp_tw_recycle 在 NAT 场景下不安全。",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "网卡 `rx_dropped` 增长，但应用日志只看到超时。",
+      "expected_output": "引导查看 ethtool -S 的驱动级 drop 计数、/proc/net/softnet_stat 的 CPU backlog drops、Ring Buffer 大小（ethtool -g）；区分 NIC 层 drop 和 softirq 处理不及时两个原因；给出 ethtool -G 扩大 Ring Buffer 和检查 CPU softirq 负载的步骤。",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "开启了 `rp_filter=1` 后跨网段访问异常。",
+      "expected_output": "解释 rp_filter 严格模式的工作原理（源 IP 必须通过接收接口的最优反向路由）；说明非对称路由场景下严格模式会丢弃合法包；给出 ip route get 验证路由的命令，以及切换到 loose 模式（rp_filter=2）的建议和注意事项。",
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "TIME_WAIT 很多，要不要开 `tcp_tw_recycle`？",
+      "expected_output": "明确告知 tcp_tw_recycle 在 NAT、公网、现代 Linux（4.12+ 已移除）环境下不安全；解释 TIME_WAIT 的正常作用；推荐替代方案：tcp_tw_reuse（仅客户端出口连接）、扩大 ip_local_port_range、减少短连接频率。",
+      "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "数据库连接在空闲几分钟后断开，应用报错 'broken pipe'，重连后恢复正常。",
+      "expected_output": "识别为空闲连接被中间件（NAT/防火墙）静默 DROP 的典型场景；引导检查 tcp_keepalive_time（默认 7200 秒，远大于防火墙超时）；给出调低 keepalive_time 的建议，以及应用层心跳作为更可靠替代方案。",
+      "files": []
+    },
+    {
+      "id": 8,
+      "prompt": "客户端高并发短连接，偶发 'cannot assign requested address' 报错。",
+      "expected_output": "识别为本地端口耗尽（EADDRNOTAVAIL）；引导检查 ip_local_port_range 宽度和 TIME_WAIT socket 数量（ss -s）；给出扩大端口范围和开启 tcp_tw_reuse 的建议，并解释 conntrack 也可能同步成为瓶颈。",
+      "files": []
+    },
+    {
+      "id": 9,
+      "prompt": "Kubernetes pod 访问同一 namespace 的 service 不通，但直接用 pod IP 可以访问。",
+      "expected_output": "聚焦 kube-proxy 层：引导检查 service endpoints 是否为空（kubectl get endpoints）、kube-proxy 模式（iptables/IPVS）、对应的 iptables 规则或 ipvsadm 条目；区分 service 无 endpoint（pod 未 Ready）和 kube-proxy 规则缺失两个根因。",
+      "files": []
+    },
+    {
+      "id": 10,
+      "prompt": "curl 一个内网域名连不上，但换成 IP 直接访问正常。",
+      "expected_output": "优先排查 DNS：引导用 dig 验证解析结果、time dig 测量耗时、检查 /etc/resolv.conf 的 nameserver 和 ndots 配置；确认 DNS 解析返回正确 IP 后再排查 TCP 路径；如果是 K8s 环境，引导检查 CoreDNS pod 状态和日志。",
+      "files": []
+    }
+  ]
+}
